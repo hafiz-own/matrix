@@ -151,6 +151,39 @@ Hardware drivers and extra setups are kept out of the core install. Run the inte
 | Peripherals | Fonts and hardware extras |
 | llama.cpp | Local LLMs with Vulkan acceleration |
 | NVIDIA | `nvidia-open`, PRIME offload and Wayland setup |
+| Cloud Storage (Rclone) | Encrypted backups, restoration and three optional cloud mounts |
+
+### Cloud storage and recovery
+
+Run `~/.matrix/install-extras.sh` as your normal user and choose **17 – Cloud Storage (Rclone)**. The module offers to install missing packages through pacman. It uses the existing Matrix and systemd Stow packages. If a unit conflicts, inspect the link and resolve it before continuing. Never adopt private configuration into Git.
+
+| Remote | Rclone type | Mount |
+|---|---|---|
+| `gdrive` | `drive` | `/home/gdrive` |
+| `gdrive_ho27` | `drive` | `/home/gdrive_ho27` |
+| `mega` | `mega` | `/home/mega` |
+
+**Before moving machines**, select **Create encrypted backup** and choose a private folder with the file picker. Use the arrow keys to navigate and Enter to select. Each run makes a new `rclone-backup-*/rclone.conf.age` and verifies it by decrypting and comparing the contents. Enter the passphrase directly into age. Store it separately and keep a verified copy of the file somewhere you can reach without these mounts. Back up again after changing credentials or reconnecting accounts.
+
+The archive includes the **entire** local rclone configuration, including OAuth client secrets, tokens, and any other remotes. It excludes cloud files and pending writes. Finish uploads on the old machine first. Keep the archive out of Git. Protect local storage with disk encryption because the running services need a writable configuration and may cache cloud files.
+
+**On a fresh machine**, choose **Restore encrypted backup**, browse from Downloads to your trusted `.age` file, and enter the passphrase. Esc cancels the picker. Use a real file outside Git, without symlinks. You can also configure the three remotes manually or use an existing configuration. Matrix expects the default `~/.config/rclone/rclone.conf` without an extra rclone config password or `RCLONE_*` overrides.
+
+Matrix checks each account using a private working copy and offers Google reconnection for expired grants during import. Sign in with the original account for each prompt. If a check fails, fix connectivity or credentials and retry. A restore never replaces an existing config. Setup sets the directory to 700 and file to 600. If the config was installed but service setup failed, choose **Use existing configuration** on the next run.
+
+Login is the default on a fresh system. Boot mode enables lingering for your entire user account. Existing lingering stays enabled and may start services before login. You can leave new services disabled, or preserve existing settings on a rerun. Matrix skips mounted drives and refuses to cover local files. Check mount status before saving files to the mount paths.
+
+Run any of these helpers directly after Stow deployment.
+
+```bash
+~/.config/matrix/scripts/matrix-rclone-backup
+~/.config/matrix/scripts/matrix-rclone-restore
+~/.config/matrix/scripts/matrix-rclone-health
+```
+
+The health command checks account access, mount sources, service state and config permissions. It exits nonzero for a problem or an intentionally inactive mount. For an expired existing Google account, run `rclone config reconnect gdrive_ho27:` with the affected remote name. Check the corresponding service with `journalctl --user -u rclone-gdrive-ho27.service -b`. Keep logs private.
+
+For isolated development checks, run `python3 tests/rclone-integration.py` from the checkout as a regular user with age, rclone, jq, GNU Stow and python-pexpect installed. The tests use dummy accounts and simulate network calls, privilege changes, mount points and user services.
 
 ## Keybindings
 

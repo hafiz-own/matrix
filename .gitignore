@@ -17,3 +17,11 @@ dotfiles/nwg-displays/.config/nwg-displays/profiles
 # Sensitive / machine-specific
 .env
 *.secret
+
+# Private rclone state, exported credentials and portable backups
+rclone.conf
+rclone.conf.*
+**/.config/rclone/
+rclone-backup-*/
+rclone-credentials*.json
+client_secret*.apps.googleusercontent.com.json

@@ -66,7 +66,7 @@ outside_git() {
     path=$(realpath -m -- "$1") || die 'Cannot resolve path.'
     while [[ $path != / ]]; do
         [[ $path != "$repo" && $path != "$HOME/.matrix" && ! -f $path/.git && ! -f $path/.git/HEAD ]] ||
-            die 'Choose a private path outside Git checkouts.'
+            die "Refusing a path inside the Git checkout $path. Choose a private folder such as Downloads."
         path=$(dirname -- "$path")
     done
 }
@@ -87,20 +87,39 @@ check_location() {
     fi
 }
 
+# Let gum size the picker to the terminal so the first row stays visible.
 pick_start() {
     if [[ -d $HOME/Downloads ]]; then echo "$HOME/Downloads"; else echo "$HOME"; fi
 }
 
 backup_config() {
     [[ -s $config ]] || die 'No local rclone configuration to back up.'
-    local dest output
-    dest=$(gum file --all --directory --file=false --header 'Select a private backup folder' "$(pick_start)") || cancel
-    [[ -n $dest ]] || cancel
+    local dest output choice default
+    default=$(pick_start)
+    printf 'Source file: %s\n' "$config"
+    if (( $# )); then
+        [[ ! -L $1 && $(realpath -e -- "$1" 2>/dev/null) == "$config" ]] ||
+            die "Expected the existing rclone configuration at $config."
+        dest=${2:-$default}
+    else
+        choice=$(gum choose --header 'Where should the encrypted backup be saved?' \
+            "Save in $default" 'Browse for a destination folder' 'Cancel') || cancel
+        case "$choice" in
+            'Save in '*) dest=$default ;;
+            Browse*)
+                dest=$(gum file --height 0 --all --directory --file=false \
+                    --header 'Select an OUTPUT folder. The source file is already selected.' "$default") || cancel
+                [[ -n $dest ]] || cancel
+                ;;
+            *) cancel ;;
+        esac
+    fi
     dest=$(realpath -e -- "$dest") || die 'Invalid backup folder.'
     [[ -d $dest && -w $dest ]] || die 'Select a writable directory.'
     outside_git "$dest"
     output=$(mktemp -d -- "$dest/rclone-backup-XXXXXXXX")/rclone.conf.age
     pending=$output
+    printf 'Encrypted output: %s\n' "$output"
     echo 'Choose an age passphrase. Enter it again when prompted to verify the backup.'
     age -p -o "$output" "$config"
     age -d "$output" | cmp -s - "$config" ||
@@ -183,7 +202,7 @@ stage_config() {
             cp -- "$config" "$candidate"
             ;;
         restore)
-            input=$(gum file --all --file --header 'Select your trusted rclone.conf.age backup' "$(pick_start)") || cancel
+            input=$(gum file --height 0 --all --file --header 'Select your trusted rclone.conf.age backup' "$(pick_start)") || cancel
             [[ -n $input ]] || cancel
             [[ $input == /*.age && -f $input && ! -L $input && $(realpath -e -- "$input") == "$input" ]] ||
                 die 'Select a regular .age file without symlinks.'
@@ -340,13 +359,22 @@ main() {
         menu|backup|restore|existing|manual|health) ;;
         *) die 'Unknown action. Use --help.' ;;
     esac
-    (( $# <= 1 )) || die 'Use the interactive picker. No additional arguments expected.'
+    if [[ $action == backup ]]; then
+        if [[ ${2:-} == --help || ${2:-} == -h ]]; then
+            echo 'Usage: matrix-rclone-backup [rclone.conf [destination-folder]]'
+            echo 'Without arguments, choose a folder. With the source only, save in Downloads or your home.'
+            return
+        fi
+        (( $# <= 3 )) || die 'Usage: matrix-rclone-backup [rclone.conf [destination-folder]]'
+    else
+        (( $# <= 1 )) || die 'Use the interactive picker. No additional arguments expected.'
+    fi
     (( EUID != 0 )) || die 'Run as your regular user.'
     command -v gum >/dev/null || die 'Install the Matrix core package gum first.'
     if [[ $action == menu ]]; then choose_action; fi
     check_location
     dependencies
-    if [[ $action == backup ]]; then backup_config; return; fi
+    if [[ $action == backup ]]; then backup_config "${@:2}"; return; fi
     new_scratch
     stage_config
     if [[ $action == health ]]; then health; return; fi

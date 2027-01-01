@@ -116,9 +116,9 @@ def test(base):
                REAL_RCLONE=shutil.which("rclone"), DUMMY=DUMMY, PICK="", NETWORK="ok", CHOICE="",
                CONFIRM="no", LINGER="no", LC_ALL="C")
 
-    def invoke(action, *, ok=True, password=PASSPHRASE, **overrides):
+    def invoke(action, *args, ok=True, password=PASSPHRASE, **overrides):
         path = scripts / (module if action == "menu" else "matrix-rclone-" + action)
-        child = pexpect.spawn("/usr/bin/bash", [str(path)], cwd=home, env={**env, "FOREIGN": "", **overrides},
+        child = pexpect.spawn("/usr/bin/bash", [str(path), *map(str, args)], cwd=repo, env={**env, "FOREIGN": "", **overrides},
                               encoding="utf-8", timeout=20)
         output = ""
         while True:
@@ -139,15 +139,21 @@ def test(base):
 
     config.write_text(DUMMY)
     config.chmod(0o600)
-    invoke("backup", PICK=str(storage))
+    invoke("backup", PICK=str(storage), CHOICE="Browse for a destination folder")
     backup = next(storage.rglob("*.age"))
     original = backup.read_bytes()
     assert b"[gdrive]" not in original
-    invoke("backup", PICK=str(storage))
+    invoke("backup", config, storage)
     assert len(list(storage.rglob("*.age"))) == 2 and backup.read_bytes() == original
+    # From inside a checkout, the default and the explicit source both save outside Git.
+    for args in [(), (config,)]:
+        assert "Verified backup:" in invoke("backup", *args)
+    assert len(list((home / "Downloads").glob("rclone-backup-*/rclone.conf.age"))) == 2
+    invoke("backup", storage, ok=False)
+    invoke("backup", config, repo, ok=False)
     linked = home / "linked"
     linked.symlink_to(repo)
-    invoke("backup", PICK=str(linked), ok=False)
+    invoke("backup", PICK=str(linked), CHOICE="Browse for a destination folder", ok=False)
     assert not list(repo.rglob("*.age"))
     invoke("restore", PICK=str(backup))
     invoke("health", RCLONE_CONFIG="/dev/null", ok=False)

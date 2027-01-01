@@ -58,7 +58,8 @@
       "class<blueman-manager>": "",
       "title<*.youtube.*>": "",
       "title<.*github.*>": "",
-      "title<.*nvim.*>": ""
+      "title<.*nvim.*>": "",
+      "class<org.telegram.desktop>" : ""
     },
     "persistent-workspaces": {
       "*": 5

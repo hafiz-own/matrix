@@ -23,6 +23,13 @@
   "hide-on-clear": true,
   "hide-on-action": true,
   "script-fail-notify": true,
+  "notification-visibility": {
+    "brave-rewards-ads": {
+      "state": "ignored",
+      "app-name": ".*[Bb]rave.*",
+      "summary": "^(بریو|Brave|Your (Attention|Rewards)|آپ کا براؤزر|سوالات ہیں؟).*"
+    }
+  },
   "scripts": {},
   "widgets": [
     "title",

@@ -15,7 +15,7 @@ success() { echo -e "\e[32m[✔]\e[0m $1"; }
 # Help Menu
 show_help() {
     cat << EOF
-Usage: \$(basename "\$0") [OPTIONS]
+Usage: $(basename "$0") [OPTIONS]
 
 Installs the Matrix Reminder desktop application and dependencies.
 
@@ -24,7 +24,7 @@ Options:
 EOF
 }
 
-if [[ "\${1:-}" == "-h" || "\${1:-}" == "--help" ]]; then
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     show_help
     exit 0
 fi
@@ -36,11 +36,9 @@ set -euo pipefail
 
 echo "Deploying Matrix Reminder Desktop Application..."
 
-# Create the applications directory if it doesn't exist
-mkdir -p ~/.local/share/applications/
-
-# Dynamically inject the correct home path into the desktop file
-sed "s|/home/own|$HOME|g" ~/.config/matrix/scripts/system-configs/matrix-reminder.desktop > ~/.local/share/applications/matrix-reminder.desktop
+# The desktop entry resolves the launching user's home at runtime.
+install -Dm644 "$HOME/.config/matrix/scripts/system-configs/matrix-reminder.desktop" \
+    "$HOME/.local/share/applications/matrix-reminder.desktop"
 
 # Update the desktop database so Walker immediately discovers it
 update-desktop-database ~/.local/share/applications/

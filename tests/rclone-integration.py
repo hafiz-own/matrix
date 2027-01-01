@@ -44,10 +44,18 @@ case ${0##*/} in
             *" config") printf '%s' "$DUMMY" > "$2" ;;
             *) exit 92 ;;
         esac ;;
+    id)
+        case "$1" in
+            -un) echo testuser ;;
+            -gn) echo storagegroup ;;
+            *) exit 97 ;;
+        esac ;;
     sudo)
+        [[ $6 == testuser && $8 == storagegroup ]] || exit 98
         [[ $1 == install && ${!#} == "$HOME"/mounts/* ]] || exit 93
         mkdir -m 700 -- "${!#}"; echo "create ${!#}" >> "$HOME/actions" ;;
     loginctl)
+        [[ $2 == testuser ]] || exit 99
         if [[ $1 == show-user ]]; then echo "$LINGER"; else echo "$*" >> "$HOME/actions"; fi ;;
     systemctl)
         unit=${!#}
@@ -71,7 +79,7 @@ esac
 
 
 def test(base):
-    home = base / "home"
+    home = base / "Accounts with spaces" / "testuser"
     repo = home / ".matrix"
     scripts = repo / SCRIPTS
     units = home / ".config/systemd/user"
@@ -98,7 +106,7 @@ def test(base):
     assert (units / "rclone-mega.service").is_symlink()
     assert not (units / "rclone-.service.d").is_symlink()
     scripts = home / ".config/matrix/scripts"
-    for name in ("rclone", "sudo", "gum", "systemctl", "loginctl", "mountpoint",
+    for name in ("id", "rclone", "sudo", "gum", "systemctl", "loginctl", "mountpoint",
                  "findmnt", "fusermount3"):
         exe = binaries / name
         exe.write_text(MOCK)
@@ -110,7 +118,7 @@ def test(base):
 
     def invoke(action, *, ok=True, password=PASSPHRASE, **overrides):
         path = scripts / (module if action == "menu" else "matrix-rclone-" + action)
-        child = pexpect.spawn(str(path), cwd=home, env={**env, "FOREIGN": "", **overrides},
+        child = pexpect.spawn("/usr/bin/bash", [str(path)], cwd=home, env={**env, "FOREIGN": "", **overrides},
                               encoding="utf-8", timeout=20)
         output = ""
         while True:

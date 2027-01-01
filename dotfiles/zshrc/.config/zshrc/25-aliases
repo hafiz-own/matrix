@@ -20,7 +20,7 @@ alias clock='tty-clock'
 # -----------------------------------------------------
 alias ascii='~/.config/matrix/scripts/figlet-text-copy'
 alias coffee='~/.config/matrix/scripts/caffeine.sh'
-alias matrix-install='/home/own/.config/matrix/scripts/install-matrix.sh'
+alias matrix-install='~/.config/matrix/scripts/install-matrix.sh'
 alias proxy='~/.config/matrix/scripts/matrix-proxy'
 alias hotspot='sudo ~/.config/matrix/scripts/matrix-hotspot'
 alias hotspot-proxy='sudo ~/.config/matrix/scripts/matrix-hotspot-proxy'

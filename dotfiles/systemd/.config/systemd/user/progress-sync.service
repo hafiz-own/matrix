@@ -4,4 +4,4 @@ Documentation=man:rclone(1)
 
 [Service]
 Type=oneshot
-ExecStart=/home/own/.local/bin/sync-progress.sh
+ExecStart=%h/.local/bin/sync-progress.sh
